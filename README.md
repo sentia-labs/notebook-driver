@@ -190,6 +190,7 @@ Everything is optional; these are the defaults ([`src/config.js`](src/config.js)
     "maxBudgetUsd": null,      // claude: --max-budget-usd per run
     "stripApiKey": false,      // true: background runs ignore ANTHROPIC_API_KEY and use your login
     "askSessions": true,       // claude: asks may list and message your other Claude sessions
+    "askReplyWaitSeconds": 180, // …and wait this long for their replies
     "command": null            // custom: ["mytool", "--flag", "{prompt}"]  ({prompt} {home} {vault} {notebook})
   },
   "rituals": {

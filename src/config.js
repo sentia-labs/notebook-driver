@@ -51,6 +51,8 @@ export const DEFAULTS = {
     // claude only: ask runs may list the other Claude Code sessions on this machine and message
     // them (ListAgents, SendMessage). false = ask runs see only the vault and notebook.
     askSessions: true,
+    // How long an ask run waits for replies to its messages before it ends.
+    askReplyWaitSeconds: 180,
   },
   mcp: {
     // claude only, off by default: extra MCP tools (e.g. read-only claude.ai connector tools) for

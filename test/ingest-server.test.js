@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { tempHome, PAGE1, PAGE2 } from './helpers.js';
 import { State } from '../src/state.js';
 import { pendingPages, runIngest, buildIngestPrompt } from '../src/ingest.js';
-import { headlessInvocation } from '../src/harness.js';
+import { headlessInvocation, runHeadless } from '../src/harness.js';
 import { Library } from '../src/library.js';
 import { MarkdownRenderer } from '../src/render/markdown.js';
 import { createViewer } from '../src/server/server.js';
@@ -125,6 +125,33 @@ test('askSessions: false keeps ask runs to the vault and notebook', () => {
     const ask = headlessInvocation(h.ctx, { prompt: 'q', purpose: 'ask' });
     assert.equal(ask.args[ask.args.indexOf('--tools') + 1], 'Read,Glob,Grep');
     assert.ok(!ask.args.includes('--append-system-prompt'));
+  } finally {
+    h.cleanup();
+  }
+});
+
+test('ask runs with session tools keep stdin open until the replies arrive', async () => {
+  const h = tempHome({}, { harness: { kind: 'claude' } });
+  try {
+    const base = headlessInvocation(h.ctx, { prompt: 'q', purpose: 'ask' });
+    assert.ok(!base.args.includes('q'), 'the prompt goes on stdin');
+    assert.equal(base.args[base.args.indexOf('--input-format') + 1], 'stream-json');
+    assert.equal(JSON.parse(base.input).message.content, 'q');
+    const next = headlessInvocation(h.ctx, { prompt: 'check', purpose: 'ask', resume: 'abc' });
+    assert.match(JSON.parse(next.input).message.content, /^\(Note from nbd: .*send the question again now.*\n\ncheck$/s);
+    const fake = path.join(path.dirname(FAKE), 'fake-stream-agent.mjs');
+    const run = (mode) => runHeadless(h.ctx, { ...base, cmd: process.execPath, args: [fake, mode], replyWaitMs: 400 });
+    const started = Date.now();
+    const none = await run('none');
+    assert.equal(none.text, 'From the vault.');
+    const reply = await run('reply');
+    assert.ok(reply.ok);
+    assert.equal(reply.text, 'I asked other what it did.\n\nIt fixed the theme.');
+    assert.ok(Date.now() - started < 2000, 'no wait once the replies are in');
+    const silent = await run('silent');
+    assert.ok(silent.ok, 'the wait ends the run cleanly');
+    assert.equal(silent.text, 'I asked other what it did.');
+    assert.equal(silent.costUsd, 0.01);
   } finally {
     h.cleanup();
   }
