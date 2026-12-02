@@ -48,6 +48,9 @@ export const DEFAULTS = {
     // claude -p always bills ANTHROPIC_API_KEY when it is set; true removes it from background
     // runs so they use your Claude subscription login instead.
     stripApiKey: false,
+    // claude only: ask runs may list the other Claude Code sessions on this machine and message
+    // them (ListAgents, SendMessage). false = ask runs see only the vault and notebook.
+    askSessions: true,
   },
   mcp: {
     // claude only, off by default: extra MCP tools (e.g. read-only claude.ai connector tools) for

@@ -108,9 +108,23 @@ test('claude invocation: read anywhere, write only vault/, never notebook/, no s
     assert.ok(inv.args.includes('--verbose'), 'stream-json needs --verbose in print mode');
     const turn = headlessInvocation(h.ctx, { prompt: 'and?', purpose: 'ask', resume: 'abc', system: 'chat rules' });
     assert.equal(turn.args[turn.args.indexOf('--resume') + 1], 'abc');
-    assert.equal(turn.args[turn.args.indexOf('--append-system-prompt') + 1], 'chat rules');
+    assert.match(turn.args[turn.args.indexOf('--append-system-prompt') + 1], /^chat rules/);
+    const ask = headlessInvocation(h.ctx, { prompt: 'q', purpose: 'ask' });
+    assert.equal(ask.args[ask.args.indexOf('--tools') + 1], 'Read,Glob,Grep,ListAgents,SendMessage');
+    assert.match(ask.args[ask.args.indexOf('--allowedTools') + 1], /ListAgents,SendMessage/);
+    assert.match(ask.args[ask.args.indexOf('--append-system-prompt') + 1], /ListAgents/);
+    assert.doesNotMatch(arg('--tools'), /SendMessage/, 'ingest runs do not message other sessions');
+  } finally {
+    h.cleanup();
+  }
+});
+
+test('askSessions: false keeps ask runs to the vault and notebook', () => {
+  const h = tempHome({}, { harness: { kind: 'claude', askSessions: false } });
+  try {
     const ask = headlessInvocation(h.ctx, { prompt: 'q', purpose: 'ask' });
     assert.equal(ask.args[ask.args.indexOf('--tools') + 1], 'Read,Glob,Grep');
+    assert.ok(!ask.args.includes('--append-system-prompt'));
   } finally {
     h.cleanup();
   }

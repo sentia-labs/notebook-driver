@@ -189,6 +189,7 @@ Everything is optional; these are the defaults ([`src/config.js`](src/config.js)
     "timeoutMinutes": 20,
     "maxBudgetUsd": null,      // claude: --max-budget-usd per run
     "stripApiKey": false,      // true: background runs ignore ANTHROPIC_API_KEY and use your login
+    "askSessions": true,       // claude: asks may list and message your other Claude sessions
     "command": null            // custom: ["mytool", "--flag", "{prompt}"]  ({prompt} {home} {vault} {notebook})
   },
   "rituals": {
@@ -272,7 +273,8 @@ The notebook is yours; four independent layers keep it that way:
 1. Background runs get only `Read`, `Glob`, `Grep`, `Edit`, `Write`, with writes allowed only under
    `vault/` and denied under `notebook/` (absolute-path permission rules), `--permission-mode
    dontAsk`, no shell, no web, and no MCP servers or claude.ai connectors (`--strict-mcp-config`),
-   unless you list exact tools in `mcp.allow`.
+   unless you list exact tools in `mcp.allow`. Ask runs also get `ListAgents` and `SendMessage`
+   to question your other Claude sessions (`harness.askSessions`); they cannot write files.
 2. The home's `.claude/settings.json` denies edits to `notebook/` (and to the schema files) in
    interactive sessions too.
 3. A `PreToolUse` hook (`nbd hook pre-tool-use`) blocks file edits and shell commands that would

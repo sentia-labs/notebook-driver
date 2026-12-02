@@ -630,7 +630,7 @@ ${demo ? html`<section class="act-section demo-section" id="demo">
 </section>`;
 }
 
-const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="6" y="3" width="21" height="26" rx="3" fill="#2f5d50"/><rect x="9" y="3" width="2" height="26" fill="#c9a227"/><path d="M14 10h9M14 15h9M14 20h6" stroke="#f4efe2" stroke-width="2" stroke-linecap="round"/></svg>`;
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="6" y="3" width="21" height="26" rx="3" fill="#3d59a1"/><rect x="9" y="3" width="2" height="26" fill="#e0af68"/><path d="M14 10h9M14 15h9M14 20h6" stroke="#c0caf5" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 const ICONS = {
   book: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M9 7.5h6M9 11h6"/></svg>`,
