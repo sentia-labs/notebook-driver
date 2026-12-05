@@ -61,6 +61,11 @@ export class MarkdownRenderer {
     return this.md.render(src, env);
   }
 
+  /** One line of inline markdown (a task's text, say) with no wrapping paragraph. */
+  renderInline(src, env = {}) {
+    return this.md.renderInline(src, env);
+  }
+
   async renderAsync(src, env = {}) {
     await this.prepare(src);
     return this.render(src, env);

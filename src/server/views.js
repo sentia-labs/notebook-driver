@@ -372,7 +372,7 @@ ${groups.map(
   (g) => html`<section class="task-group"><h2>${g.title}<span class="count">${g.tasks.length}</span></h2>
   <ul class="task-list">${g.tasks.map(
     (t) => html`<li class="t-row t-${t.state}" data-sig="${t.signifiers.join(' ')}">
-      <span class="glyph">${GLYPH[t.state]}</span><span class="t-text">${t.text}</span>
+      <span class="glyph">${GLYPH[t.state]}</span><span class="t-text md">${raw(t.html)}</span>
       <a class="t-ref" href="/n/${t.page}#L${t.line}" data-preview="/n/${t.page}">p.${Number(t.page.slice(1))}:${t.line}</a>
       ${t.age != null && t.age >= 0 ? html`<span class="age ${t.age > 30 ? 'old' : t.age > 7 ? 'aging' : ''}" title="logged ${t.age} days ago">${t.age}d</span>` : html`<span class="age"></span>`}
     </li>`,

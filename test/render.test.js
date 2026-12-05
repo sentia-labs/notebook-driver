@@ -91,3 +91,11 @@ test('unknown code languages fall back to escaped plain text', async () => {
   const html = await r.renderAsync('```nonsense-lang\n<b>hi</b>\n```\n', env());
   assert.match(html, /<pre class="shiki plain"><code>&lt;b&gt;hi&lt;\/b&gt;<\/code><\/pre>/);
 });
+
+test('renderInline renders one line of inline markdown with no paragraph', () => {
+  const html = r.renderInline('ping **[[jane-doe]]** about `x` ==soon==', env());
+  assert.equal(html.startsWith('<p>'), false);
+  assert.match(html, /<strong><a class="wikilink internal to-note" href="\/v\/people\/jane-doe"/);
+  assert.match(html, /<code>x<\/code>/);
+  assert.match(html, /<mark>soon<\/mark>/);
+});

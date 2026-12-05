@@ -215,3 +215,23 @@ test('viewer serves pages, notes and APIs; refuses foreign hosts, CSRF and trave
   assert.equal(ok.status, 200);
   assert.match(fs.readFileSync(path.join(h.paths.inbox, 'q0001.md'), 'utf8'), /status: answered[\s\S]*## Answer\n\nJane/);
 });
+
+test('the tasks page renders inline markdown in task text and escapes raw HTML', async (t) => {
+  const h = tempHome({
+    'notebook/p0001.md': PAGE1,
+    'notebook/p0002.md': '- [ ] review **draft** with `nbd lint` per [[p0001]] and [spec](https://example.com) <b>raw</b>\n',
+  });
+  t.after(h.cleanup);
+  h.config.server.port = 0;
+  const library = new Library(h.paths, h.config).scan();
+  const viewer = createViewer(h.ctx, { library, renderer: await new MarkdownRenderer().init() });
+  const base = await viewer.listen();
+  t.after(() => viewer.close());
+  const body = await (await fetch(`${base}/tasks`)).text();
+  assert.match(body, /<strong>draft<\/strong>/);
+  assert.match(body, /<code>nbd lint<\/code>/);
+  assert.match(body, /<a class="wikilink internal to-page" href="\/n\/p0001"/);
+  assert.match(body, /<a href="https:\/\/example.com"[^>]*class="external"/);
+  assert.match(body, /&lt;b&gt;raw&lt;\/b&gt;/);
+  assert.doesNotMatch(body.match(/<span class="t-text md">.*?<\/span>/)[0], /\*\*draft/, 'markdown markers are consumed');
+});

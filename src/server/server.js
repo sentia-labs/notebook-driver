@@ -373,7 +373,9 @@ export function createViewer(ctx, { library, renderer, getStatus = () => null, a
   function tasksRoute(res) {
     const now = new Date();
     const all = collectTasks(library.parsedPages());
-    const open = all.filter(isOpen).map((t) => ({ ...t, age: taskAgeDays(t, now) }));
+    const open = all
+      .filter(isOpen)
+      .map((t) => ({ ...t, age: taskAgeDays(t, now), html: renderer.renderInline(t.text, { mode: 'notebook', ...resolveFor({ rel: `notebook/${t.page}.md` }) }) }));
     const thisMonth = periodOf('monthly', now);
     const groups = new Map();
     for (const t of open) {
