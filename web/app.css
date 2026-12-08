@@ -655,15 +655,24 @@ pre.mermaid { margin: 0; font-family: var(--mono); font-size: 0.8rem; line-heigh
 pre.mermaid[data-processed="true"] { text-align: center; color: inherit; font-family: var(--sans); }
 pre.mermaid svg { max-width: 100%; height: auto; }
 .mermaid-error { color: var(--danger); font-size: 0.8rem; text-align: left; white-space: pre-wrap; }
-/* On a notebook page a chart fills a third of the page, the space it counts for. */
+/* On a notebook page a chart takes at most a third of the page, the space it counts for; a wide,
+   short chart takes only its own height. One page line is 1.07rem × 1.75 (.md-notebook). */
 .paper .md-notebook .mermaid-wrap {
+  --chart-max: calc(var(--page-rows, 28) * 1.07rem * 1.75 / 3);
   box-sizing: border-box;
-  height: calc(var(--page-rows, 28) * 1.75em / 3);
+  max-height: var(--chart-max);
   overflow: auto;
   border-style: dashed;
   background: transparent;
 }
-.paper .md-notebook pre.mermaid[data-processed="true"] { height: 100%; cursor: zoom-in; }
+.paper .md-notebook pre.mermaid[data-processed="true"] { cursor: zoom-in; }
+.paper .md-notebook pre.mermaid[data-processed="true"] svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  max-height: calc(var(--chart-max) - 26px); /* less the wrap's padding and border */
+}
 dialog.chart-zoom {
   width: min(96vw, 1200px);
   max-height: 92vh;
@@ -679,7 +688,6 @@ dialog.chart-zoom {
 dialog.chart-zoom::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
 dialog.chart-zoom svg { max-width: 100%; height: auto; }
 dialog.chart-zoom [data-close] { position: sticky; top: 0; float: right; margin: -12px -12px 0 0; font-size: 1.3rem; }
-.paper .md-notebook pre.mermaid[data-processed="true"] svg { width: 100%; height: 100%; }
 
 /* Callouts */
 .callout {
