@@ -661,17 +661,21 @@ pre.mermaid svg { max-width: 100%; height: auto; }
   --chart-max: calc(var(--page-rows, 28) * 1.07rem * 1.75 / 3);
   box-sizing: border-box;
   max-height: var(--chart-max);
+  margin-top: 0.15em;
+  padding: 4px 12px;
   overflow: auto;
   border-style: dashed;
   background: transparent;
 }
+/* A chart follows the line above it like the next line, not after a blank one. */
+.paper .md-notebook > :has(+ .mermaid-wrap) { margin-bottom: 0; }
 .paper .md-notebook pre.mermaid[data-processed="true"] { cursor: zoom-in; }
 .paper .md-notebook pre.mermaid[data-processed="true"] svg {
   display: block;
   margin: 0 auto;
   width: 100%;
   height: auto;
-  max-height: calc(var(--chart-max) - 26px); /* less the wrap's padding and border */
+  max-height: calc(var(--chart-max) - 10px); /* less the wrap's padding and border */
 }
 dialog.chart-zoom {
   width: min(96vw, 1200px);
