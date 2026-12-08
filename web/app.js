@@ -35,6 +35,114 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => rend
 
 let mermaidMod = null;
 let mermaidSeq = 0;
+
+// Mermaid takes hex colors only, so blends of two tokens are worked out here.
+function mix(a, b, share) {
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [rgb(a), rgb(b)];
+  return `#${x.map((v, i) => Math.round(v * share + y[i] * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** The mermaid "base" theme, painted with the viewer's tokens so charts follow the display theme. */
+function mermaidTheme() {
+  const css = getComputedStyle(document.documentElement);
+  const v = (name) => css.getPropertyValue(`--${name}`).trim();
+  const hex = (name, fallback) => (/^#[0-9a-f]{6}$/i.test(v(name)) ? v(name) : fallback);
+  const dark = isDark();
+  const surface = hex('surface', dark ? '#1f2335' : '#e9e9ed');
+  const ink = hex('ink', dark ? '#c0caf5' : '#343b58');
+  const muted = hex('muted', dark ? '#737aa2' : '#6172b0');
+  const accent = hex('accent', dark ? '#7aa2f7' : '#2e7de9');
+  const line2 = hex('line-2', dark ? '#3b4261' : '#a8aecb');
+  // Series colors: the glyph and signifier tokens, which already read as one family.
+  const series = ['accent', 'g-scheduled', 'g-done', 'g-event', 'link', 'sig-priority', 'sig-explore', 'ribbon']
+    .map((n) => hex(n, accent));
+  const fill = (c, share = 0.16) => mix(c, surface, share);
+  const vars = {
+    darkMode: dark,
+    background: surface,
+    fontFamily: getComputedStyle(document.body).fontFamily,
+    fontSize: '14px',
+    primaryColor: fill(accent),
+    primaryBorderColor: accent,
+    primaryTextColor: ink,
+    secondaryColor: fill(series[1]),
+    secondaryBorderColor: series[1],
+    secondaryTextColor: ink,
+    tertiaryColor: fill(series[2], 0.12),
+    tertiaryBorderColor: series[2],
+    tertiaryTextColor: ink,
+    lineColor: muted,
+    textColor: ink,
+    mainBkg: fill(accent),
+    nodeBorder: accent,
+    clusterBkg: mix(line2, surface, 0.25),
+    clusterBorder: line2,
+    titleColor: ink,
+    edgeLabelBackground: surface,
+    noteBkgColor: fill(series[3], 0.2),
+    noteBorderColor: series[3],
+    noteTextColor: ink,
+    actorBkg: fill(accent),
+    actorBorder: accent,
+    actorTextColor: ink,
+    actorLineColor: muted,
+    signalColor: ink,
+    signalTextColor: ink,
+    labelBoxBkgColor: fill(accent),
+    labelBoxBorderColor: accent,
+    labelTextColor: ink,
+    loopTextColor: ink,
+    activationBkgColor: fill(accent, 0.3),
+    activationBorderColor: accent,
+    sequenceNumberColor: surface,
+    sectionBkgColor: fill(accent, 0.1),
+    altSectionBkgColor: surface,
+    sectionBkgColor2: fill(series[1], 0.1),
+    taskBkgColor: fill(accent, 0.45),
+    taskBorderColor: accent,
+    taskTextColor: ink,
+    taskTextOutsideColor: ink,
+    taskTextLightColor: ink,
+    taskTextDarkColor: ink,
+    activeTaskBkgColor: fill(series[3], 0.45),
+    activeTaskBorderColor: series[3],
+    doneTaskBkgColor: fill(series[2], 0.35),
+    doneTaskBorderColor: series[2],
+    critBkgColor: fill(series[5], 0.45),
+    critBorderColor: series[5],
+    gridColor: line2,
+    todayLineColor: series[5],
+    pieTitleTextColor: ink,
+    pieSectionTextColor: dark ? '#1a1b26' : '#ffffff',
+    pieLegendTextColor: ink,
+    pieStrokeColor: surface,
+    pieOuterStrokeColor: line2,
+    pieOpacity: '0.9',
+    xyChart: {
+      backgroundColor: surface,
+      titleColor: ink,
+      xAxisLabelColor: ink,
+      xAxisTitleColor: ink,
+      xAxisTickColor: muted,
+      xAxisLineColor: line2,
+      yAxisLabelColor: ink,
+      yAxisTitleColor: ink,
+      yAxisTickColor: muted,
+      yAxisLineColor: line2,
+      plotColorPalette: series.join(','),
+    },
+  };
+  series.forEach((c, i) => {
+    vars[`pie${i + 1}`] = c;
+    vars[`cScale${i}`] = fill(c, 0.35);
+    vars[`cScaleLabel${i}`] = ink;
+    vars[`git${i}`] = c;
+    vars[`gitBranchLabel${i}`] = dark ? '#1a1b26' : '#ffffff';
+  });
+  return vars;
+}
+
 async function renderMermaid(force = false) {
   const blocks = $$('pre.mermaid');
   if (!blocks.length) return;
@@ -43,7 +151,8 @@ async function renderMermaid(force = false) {
   mermaidMod.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
-    theme: isDark() ? 'dark' : 'default',
+    theme: 'base',
+    themeVariables: mermaidTheme(),
     fontFamily: getComputedStyle(document.body).fontFamily,
   });
   for (const b of blocks) {
@@ -62,6 +171,21 @@ async function renderMermaid(force = false) {
     }
   }
 }
+
+// A chart on a notebook page is squeezed into a third of the page; a click shows it full size.
+document.addEventListener('click', (e) => {
+  const chart = e.target.closest('.paper .md-notebook pre.mermaid[data-processed="true"]');
+  if (!chart || e.target.closest('a')) return;
+  const box = document.createElement('dialog');
+  box.className = 'chart-zoom';
+  box.innerHTML = `<button type="button" class="icon-btn" aria-label="Close" data-close>×</button>${chart.innerHTML}`;
+  box.addEventListener('click', (ev) => {
+    if (ev.target === box || ev.target.closest('[data-close]')) box.close();
+  });
+  box.addEventListener('close', () => box.remove());
+  document.body.append(box);
+  box.showModal();
+});
 
 // ------------------------------------------------------------------ copy buttons
 

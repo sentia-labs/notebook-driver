@@ -1,5 +1,5 @@
 import { html, raw } from './html.js';
-import { splitLines } from '../bujo.js';
+import { pageLayout, splitLines } from '../bujo.js';
 import { periodLabel } from '../periods.js';
 import { pageRanges } from '../nbindex.js';
 import { TEXT_SLOT } from '../command.js';
@@ -149,6 +149,16 @@ export function gauge(lines, max, { mini = false } = {}) {
 export function pageMain({ doc, rendered, prev, next, dates, view, cmd, agentOn = false, pending = false, isLast = false }) {
   const lines = splitLines(doc.text);
   const max = doc.maxLines;
+  const { rows } = pageLayout(doc.text, max);
+  const over = (i) => rows[i] && rows[i].used > max + 1e-9;
+  const rowClass = (i) => {
+    const r = rows[i];
+    const cls = [];
+    if (over(i)) cls.push('over');
+    else if (doc.lines >= max && (!r.chart || r.chart.end === i) && (over(i + 1) || i === rows.length - 1)) cls.push('last');
+    if (r.chart) cls.push('chart', ...(r.chart.start === i ? ['chart-start'] : []), ...(r.chart.end === i ? ['chart-end'] : []));
+    return cls.join(' ');
+  };
   return html`
 <article class="page-view">
   <div class="page-head">
@@ -171,11 +181,11 @@ export function pageMain({ doc, rendered, prev, next, dates, view, cmd, agentOn 
     ${isLast ? op({ label: 'New page', url: '/api/pages/new', cli: cmd.newPage(), navigate: true, primary: doc.full }) : ''}
     ${pending ? op({ label: 'Ingest this page now', url: '/api/sync', body: { pages: [doc.name] }, cli: cmd.sync([doc.name]), agent: true, agentOn, hint: 'Changed since the agent last read it' }) : ''}
   </div>
-  <div class="paper ${view === 'source' ? 'paper-source' : ''}">
+  <div class="paper ${view === 'source' ? 'paper-source' : ''}" style="--page-rows:${max}">
     ${view === 'source'
       ? html`<ol class="source">${lines.map(
-          (l, i) => html`<li id="L${i + 1}" class="${i + 1 > max ? 'over' : ''}${i + 1 === max ? ' last' : ''}"><a href="#L${i + 1}" class="ln" aria-hidden="true">${i + 1}</a><span>${l || ' '}</span></li>`,
-        )}${lines.length < max ? Array.from({ length: max - lines.length }, (_, i) => html`<li class="blank" aria-hidden="true"><span class="ln">${lines.length + i + 1}</span><span> </span></li>`) : ''}</ol>`
+          (l, i) => html`<li id="L${i + 1}" class="${rowClass(i)}"><a href="#L${i + 1}" class="ln" aria-hidden="true">${i + 1}</a><span>${l || ' '}</span>${rows[i].chart?.start === i ? html`<span class="chart-note" title="A chart fills a third of the page, whatever its length">chart · ⅓ page</span>` : ''}</li>`,
+        )}${doc.lines < max ? Array.from({ length: max - doc.lines }, (_, i) => html`<li class="blank" aria-hidden="true"><span class="ln">${lines.length + i + 1}</span><span> </span></li>`) : ''}</ol>`
       : html`<div class="md md-notebook">${raw(rendered)}</div>`}
     <div class="page-foot"><span>${doc.name}</span><span>${doc.num}</span></div>
   </div>
@@ -440,7 +450,7 @@ export function homeMain({ current, rendered, questions, rituals, openTasks, rec
       ${op({ label: 'Open in editor', url: `/api/pages/${current.name}/edit`, cli: cmd.edit(current.name), primary: !current.full })}
       ${op({ label: 'New page', url: '/api/pages/new', cli: cmd.newPage(), navigate: true, primary: current.full })}
     </div>
-    <div class="paper compact"><div class="md md-notebook">${raw(rendered)}</div></div>`
+    <div class="paper compact" style="--page-rows:${current.maxLines}"><div class="md md-notebook">${raw(rendered)}</div></div>`
       : html`<h1>Welcome</h1><p>No pages yet.</p>${op({ label: 'Start the first page', url: '/api/pages/new', cli: cmd.newPage(), primary: true, navigate: true })}`}
   </section>
   <section class="home-side">

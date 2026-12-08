@@ -202,7 +202,7 @@ export async function runDaemon(ctx, { serve = true, agent = true, notifications
     if (!agent || running || config.ingest.mode !== 'auto' || Date.now() < backoffUntil) return;
     if (!dirty) return;
     const now = Date.now();
-    const pending = pendingPages(paths, state.reload());
+    const pending = pendingPages(paths, state.reload(), config.page.maxLines);
     const answered = answeredQuestions(paths).filter(
       (q) => !q.answered || now - Date.parse(q.answered) >= config.ingest.answerDelaySeconds * 1000,
     );

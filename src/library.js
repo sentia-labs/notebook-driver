@@ -71,8 +71,8 @@ export class Library {
 
   _pageDoc(rel, base, text) {
     const name = base.slice(0, -3);
-    const lines = countLines(text);
     const maxLines = this.config.page.maxLines;
+    const lines = countLines(text, maxLines);
     return {
       kind: 'page',
       rel,

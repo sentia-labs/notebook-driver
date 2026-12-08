@@ -168,6 +168,24 @@ test('the prompt numbers lines and fences page text safely', () => {
   }
 });
 
+test('the Lines view draws the page edge after a chart counted as a third of the page', async (t) => {
+  const chart = ['```mermaid', 'flowchart TB', ...Array.from({ length: 30 }, (_, i) => `  A${i} --> A${i + 1}`), '```'];
+  const h = tempHome({ 'notebook/p0001.md': ['# 2026-12-08 Tue', ...chart, ...Array.from({ length: 18 }, (_, i) => `- line ${i + 1}`)].join('\n') + '\n' });
+  t.after(h.cleanup);
+  h.config.server.port = 0;
+  const library = new Library(h.paths, h.config).scan();
+  assert.equal(library.get('notebook/p0001.md').lines, 29, '1 + 28/3 + 18 rounds up to 29');
+  const viewer = createViewer(h.ctx, { library, renderer: await new MarkdownRenderer().init() });
+  const base = await viewer.listen();
+  t.after(() => viewer.close());
+  const html = await (await fetch(`${base}/n/p0001?view=source`)).text();
+  assert.match(html, /<li id="L2" class="chart chart-start">[\s\S]*chart · ⅓ page/);
+  assert.match(html, /<li id="L51" class="last">/, '17 lines fit after the chart');
+  assert.match(html, /<li id="L52" class="over">/);
+  assert.match(html, /29\/28/);
+  assert.match(await (await fetch(`${base}/n/p0001`)).text(), /<div class="paper " style="--page-rows:28">/);
+});
+
 test('viewer serves pages, notes and APIs; refuses foreign hosts, CSRF and traversal', async (t) => {
   const h = tempHome({
     'notebook/p0001.md': PAGE1,

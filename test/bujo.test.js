@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countLines, headingDate, pageTopic, parseBullet, parseLines, splitLines } from '../src/bujo.js';
+import { countLines, headingDate, pageLayout, pageTopic, parseBullet, parseLines, splitLines } from '../src/bujo.js';
 import { PAGE2 } from './helpers.js';
 
 test('bullets map onto tasks, events and notes', () => {
@@ -77,4 +77,22 @@ test('page topic is the first heading, else the first line', () => {
   assert.equal(pageTopic('# Books to read\n- Dune\n'), 'Books to read');
   assert.equal(pageTopic('\n- [ ] call Mom\n## 2026-10-22\n'), 'call Mom');
   assert.equal(pageTopic('# C#\n'), 'C#');
+});
+
+test('a mermaid chart counts for a third of the page, however long its source', () => {
+  const chart = (n) => ['```mermaid', 'flowchart TB', ...Array.from({ length: n }, (_, i) => `  A${i} --> A${i + 1}`), '```'].join('\n');
+  assert.equal(countLines(`# x\n${chart(3)}\nafter\n`, 28), 12, '2 lines + 28/3 rounds up to 12');
+  assert.equal(countLines(`# x\n${chart(40)}\nafter\n`, 28), 12, 'source length does not matter');
+  assert.equal(countLines(`# x\n${chart(40)}\nafter\n`), 45, 'without a page size every line counts');
+  assert.equal(countLines([chart(5), chart(5), chart(5)].join('\n'), 28), 28, 'three charts fill a page');
+  assert.equal(countLines([chart(5), chart(5), chart(5), 'one more'].join('\n'), 28), 29);
+  assert.equal(countLines(`${chart(1)}\n${'- line\n'.repeat(18)}`, 28), 28, '18 lines fit beside a chart, and fill the page');
+  assert.equal(countLines('```js\nx\n```\n', 28), 3, 'other code blocks count line by line');
+  assert.equal(countLines('```mermaidx\nx\n```\n', 28), 3);
+  assert.equal(countLines('~~~ mermaid\nx\n```\n~~~\ny\n', 28), 11, 'a fence closes only with its own marker');
+  assert.equal(countLines('```mermaid\nunclosed\nz\n', 28), 10, 'an unclosed fence runs to the end');
+
+  const { charts, rows } = pageLayout(`# x\n${chart(2)}\nafter\n`, 30);
+  assert.deepEqual(charts, [{ start: 1, end: 5 }]);
+  assert.deepEqual(rows.map((r) => r.used), [1, 11, 11, 11, 11, 11, 12]);
 });

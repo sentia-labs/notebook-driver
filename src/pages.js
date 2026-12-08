@@ -66,7 +66,7 @@ export function createNextPage(notebookDir, { firstLine = '' } = {}) {
 
 /** Summary of one page: line usage, topic, mtime. */
 export function pageInfo(page, maxLines, text = fs.readFileSync(page.path, 'utf8')) {
-  const lines = countLines(text);
+  const lines = countLines(text, maxLines);
   const stat = fs.statSync(page.path);
   return {
     ...page,

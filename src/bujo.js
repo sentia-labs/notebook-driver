@@ -157,8 +157,54 @@ export function splitLines(text) {
   return lines;
 }
 
-export function countLines(text) {
-  return splitLines(text).length;
+/**
+ * Lines a page uses. A mermaid chart is drawn, not written: it fills a third of the page however
+ * many lines its source takes. Without maxLines every line counts as one.
+ */
+export function countLines(text, maxLines) {
+  return pageLayout(text, maxLines).lines;
+}
+
+// A chart takes this share of a page, whatever its source length.
+export const CHART_SHARE = 1 / 3;
+const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})[ \t]*mermaid(?:[\s{]|$)/i;
+
+/**
+ * Where a page's lines fall against its limit. Returns
+ *   { lines, charts, rows: [{ chart, start, end, used }] }
+ * where `lines` is the whole lines the page uses (a partly used line counts as used), `charts` holds
+ * the 0-based [start, end] line ranges of mermaid blocks, and rows[i].used is the page space used
+ * up to and including line i (a chart's lines all carry the total after the chart).
+ */
+export function pageLayout(text, maxLines) {
+  const src = splitLines(text);
+  const charts = [];
+  for (let i = 0; i < src.length; i++) {
+    const m = maxLines ? FENCE_OPEN_RE.exec(src[i]) : null;
+    if (!m) continue;
+    const close = new RegExp(`^ {0,3}${m[1][0] === '`' ? '`' : '~'}{${m[1].length},}[ \\t]*$`);
+    let end = i + 1;
+    while (end < src.length && !close.test(src[end])) end++;
+    end = Math.min(end, src.length - 1); // an unclosed fence runs to the end of the page
+    charts.push({ start: i, end });
+    i = end;
+  }
+  const chartSize = maxLines ? maxLines * CHART_SHARE : 0;
+  const rows = [];
+  let used = 0;
+  let c = 0;
+  for (let i = 0; i < src.length; i++) {
+    const chart = charts[c]?.start === i ? charts[c++] : null;
+    if (chart) {
+      used += chartSize;
+      for (let j = chart.start; j <= chart.end; j++) rows.push({ chart, used });
+      i = chart.end;
+    } else {
+      used += 1;
+      rows.push({ chart: null, used });
+    }
+  }
+  return { lines: Math.max(0, Math.ceil(used - 1e-9)), charts, rows };
 }
 
 /** The page's topic: its first heading, else its first non-blank line. */

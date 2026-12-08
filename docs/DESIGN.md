@@ -53,6 +53,7 @@ How it maps here:
 | Bullet Journal | notebook-driver |
 |---|---|
 | A page in a notebook | `notebook/pNNNN.md`, 28 lines, numbered in order |
+| A drawing on a page | a ` ```mermaid ` chart: it fills a third of the page, however long its source (`pageLayout` in `src/bujo.js`, `layout` in the nvim plugin) |
 | Bullets, states, signifiers | `- [ ]`, `- o`, `- =`, `- `, `[x] [/] [>] [<] [-]`, `* ! ? +` (see `KEY.md`) — plain markdown, typeable, greppable; matches the conventions of existing markdown BuJo tools |
 | Page topic / page number | first line `# …` / the file name; the viewer and nvim show "page 42" |
 | Daily log | `## 2026-10-22 Thu` headings; days flow across pages |

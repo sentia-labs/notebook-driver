@@ -26,7 +26,8 @@ This file is the contract for every harness (Claude Code, Codex, …). The human
 ## 2. Reading the notebook
 
 Pages are `notebook/pNNNN.md`, numbered in writing order; the highest number is the current page.
-A page holds at most 28 lines — the limit is deliberate. Days flow across pages: lines before a
+A page holds at most 28 lines — the limit is deliberate. A ` ```mermaid ` chart counts as a third
+of a page, whatever its source length. Days flow across pages: lines before a
 page's first dated heading belong to the date carried over from the previous page.
 
 The human rapid-logs with the Bullet Journal key in markdown (full key: `KEY.md`):

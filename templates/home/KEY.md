@@ -51,6 +51,8 @@ Rank today's actions with `(1)`, `(2)`, `(3)` after the box if you like: `- [ ] 
 
 - A page holds **28 lines**. When it's full, turn the page: `:NotebookNew` in nvim, or `nbd new`.
   The limit is a feature: it keeps entries short and makes you decide what's worth a line.
+- A chart is a fenced ` ```mermaid ` block. It counts as **a third of a page** (28 ÷ 3 lines),
+  however long its source is. A page holds at most three.
 - **Topic first**: every page starts with what it's about — `# 2026-10-22 Thu` for a daily log,
   or a collection's name (`# Books to read`).
 - **Days**: a dated heading `## 2026-10-22 Thu` (`<localleader>d` in nvim) starts a new day.

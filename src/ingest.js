@@ -17,7 +17,7 @@ import { loggerFor } from './log.js';
  * Pages whose text differs from what the agent last processed, plus pages that disappeared.
  * Each: { id, num, path, text, hash, lines, status: new|modified|deleted, snapshot, startDate }
  */
-export function pendingPages(paths, state) {
+export function pendingPages(paths, state, maxLines) {
   const out = [];
   const seen = new Set();
   let ctx = {};
@@ -41,7 +41,7 @@ export function pendingPages(paths, state) {
       ...p,
       text,
       hash,
-      lines: countLines(text),
+      lines: countLines(text, maxLines),
       status: rec?.processedHash ? 'modified' : 'new',
       snapshot: rec?.processedHash ? state.readSnapshot(p.id) : null,
       startDate,
@@ -160,7 +160,7 @@ export async function runIngest(ctx, state, { pages: only = null, dryRun = false
   }
   try {
     state.reload();
-    let pages = pendingPages(paths, state);
+    let pages = pendingPages(paths, state, config.page.maxLines);
     if (only) pages = pages.filter((p) => only.includes(p.id));
     pages = pages.slice(0, config.ingest.maxPagesPerRun);
     const answered = answeredQuestions(paths);

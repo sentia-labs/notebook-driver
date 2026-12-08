@@ -34,7 +34,8 @@ flowchart LR
 | **Tool** — this repo | `nbd` CLI, daemon, viewer, nvim plugin | — |
 
 - **Pages** are numbered like a paper notebook. A page holds 28 lines; the limit shows in nvim as
-  a gauge and a hard "end of page" rule, and you get a notification when a page fills up. Days
+  a gauge and a hard "end of page" rule, and you get a notification when a page fills up. A
+  ` ```mermaid ` chart counts as a third of a page, however many lines its source takes. Days
   flow across pages; a dated heading starts a new day. See [`templates/home/KEY.md`](templates/home/KEY.md)
   for the rapid-logging key — Bullet Journal 3.0 in plain markdown: actions `- [ ]`, events `- o`,
   moods `- =`, notes `- `; states `[x] [/] [>] [<] [-]`; signifiers `* ! ? +`.
@@ -56,7 +57,9 @@ flowchart LR
   review is recorded in `vault/journal/weekly/2026-W43.md`, and `nbd` times every run (Rituals
   page, `nbd rituals --runs`) so slow rituals show up.
 - **The viewer** (`http://127.0.0.1:4242`) renders pages as paper with Bullet Journal glyphs, and
-  vault notes with Shiki-highlighted code, Mermaid, KaTeX math, callouts, footnotes and tables.
+  vault notes with Shiki-highlighted code, Mermaid (in the viewer's light and dark theme), KaTeX
+  math, callouts, footnotes and tables. On a page, a chart fills a third of the paper; click it to
+  see it full size.
   It has full-text search, backlinks, hover previews, "derived from this page" provenance, an
   inbox for answering questions, an open-tasks view, ritual status and live reload.
 
@@ -112,7 +115,8 @@ return {
 ```
 
 In a page you get a winbar with the page number, a fill gauge (`▰▰▰▰▱▱ 23/28`), open questions
-and due rituals; an "end of page" rule at line 28 and red overflow lines; a nudge when the page is
+and due rituals; an "end of page" rule after the 28th line (a mermaid chart counts as a third of
+the page) and red overflow lines; a nudge when the page is
 nearly full, full, or overflowing. `gf` on `[[p0042]]` or `[[some-note]]` opens it.
 
 | Command | Page-local key | |

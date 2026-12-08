@@ -259,7 +259,7 @@ export function createApi(ctx, { library, jobs, agent, daemon = null, changed, l
 
   function pending() {
     try {
-      return pendingPages(paths, new State(paths.state));
+      return pendingPages(paths, new State(paths.state), config.page.maxLines);
     } catch {
       return [];
     }

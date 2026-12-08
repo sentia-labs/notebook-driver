@@ -149,13 +149,50 @@ end
 
 -- ------------------------------------------------------------------------------ decorations
 
-local function line_count(buf)
-  local n = vim.api.nvim_buf_line_count(buf)
+-- A mermaid chart fills a third of the page however long its source is (src/bujo.js pageLayout).
+local CHART_SHARE = 1 / 3
+
+--- Page space per line: returns the lines used (a partly used line counts) and, for each buffer
+--- line, the space used up to and including it (a chart's lines all carry the total after it).
+local function layout(buf)
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   -- An empty buffer still has one (empty) line; a page with nothing on it uses none.
-  if n == 1 and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "" then
-    return 0
+  if #lines == 1 and lines[1] == "" then
+    return 0, {}
   end
-  return n
+  local chart = M.config.max_lines * CHART_SHARE
+  local used, rows, i = 0, {}, 1
+  while i <= #lines do
+    local indent, fence, info = lines[i]:match("^( *)(```+)%s*(%S*)")
+    if not fence then
+      indent, fence, info = lines[i]:match("^( *)(~~~+)%s*(%S*)")
+    end
+    if fence and #indent <= 3 and (info:lower() == "mermaid" or info:lower():match("^mermaid{")) then
+      local function closes(l)
+        local c = l:match("^ ? ? ?([`~]+)%s*$")
+        return c and c:sub(1, 1) == fence:sub(1, 1) and #c >= #fence and not c:find(c:sub(1, 1) == "`" and "~" or "`", 1, true)
+      end
+      local j = i + 1
+      while j <= #lines and not closes(lines[j]) do
+        j = j + 1
+      end
+      j = math.min(j, #lines) -- an unclosed fence runs to the end of the page
+      used = used + chart
+      for k = i, j do
+        rows[k] = used
+      end
+      i = j + 1
+    else
+      used = used + 1
+      rows[i] = used
+      i = i + 1
+    end
+  end
+  return math.ceil(used - 1e-9), rows
+end
+
+local function line_count(buf)
+  return (layout(buf))
 end
 
 local function decorate(buf)
@@ -164,21 +201,27 @@ local function decorate(buf)
     return
   end
   local max = M.config.max_lines
-  local n = line_count(buf)
+  local n, rows = layout(buf)
   vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
 
-  if n >= max then
-    vim.api.nvim_buf_set_extmark(buf, ns, max - 1, 0, {
+  -- The page ends after the last line that still fits; every line after it overflows.
+  local last_row = 0
+  for l, used in ipairs(rows) do
+    if used > max + 1e-9 then
+      vim.api.nvim_buf_set_extmark(buf, ns, l - 1, 0, {
+        line_hl_group = "NotebookOverflowLine",
+        sign_text = "✗",
+        sign_hl_group = "NotebookOverflow",
+      })
+    else
+      last_row = l
+    end
+  end
+  if n >= max and last_row > 0 then
+    vim.api.nvim_buf_set_extmark(buf, ns, last_row - 1, 0, {
       virt_lines = {
         { { string.format("──── end of page %d · %d/%d lines ────", info.num, n, max), n > max and "NotebookOverflow" or "NotebookPageEnd" } },
       },
-    })
-  end
-  for l = max, n - 1 do
-    vim.api.nvim_buf_set_extmark(buf, ns, l, 0, {
-      line_hl_group = "NotebookOverflowLine",
-      sign_text = "✗",
-      sign_hl_group = "NotebookOverflow",
     })
   end
 
